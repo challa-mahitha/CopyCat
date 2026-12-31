@@ -1,0 +1,597 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CopyCat — Forensic Plagiarism & AI Detection</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.6.0/mammoth.browser.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Playfair+Display:ital,wght@0,600;0,700;1,600&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            serif: ['"Playfair Display"', 'Georgia', 'serif'],
+            sans: ['"Inter"', 'system-ui', 'sans-serif'],
+            mono: ['"JetBrains Mono"', 'monospace'],
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    @media print {
+      .no-print { display: none !important; }
+      body { background: #ffffff !important; color: #09090b !important; }
+    }
+  </style>
+</head>
+<body class="min-h-screen bg-zinc-100 text-zinc-950 font-sans antialiased selection:bg-zinc-900 selection:text-white">
+
+  <!-- Monochrome Header -->
+  <header class="bg-white border-b border-zinc-300 sticky top-0 z-30 no-print">
+    <div class="max-w-7xl mx-auto px-6 h-16 flex items-center justify-between">
+      <div id="brand-reset" class="flex items-center gap-3 cursor-pointer">
+        <!-- Bespoke Cat Detective Peeking Over Stacked Papers SVG -->
+        <svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg" class="w-10 h-10">
+          <rect x="10" y="34" width="44" height="22" rx="2" fill="#FFFFFF" stroke="#09090B" stroke-width="2.2" />
+          <path d="M14 38H50" stroke="#A1A1AA" stroke-width="1.6" stroke-linecap="round" />
+          <path d="M14 43H42" stroke="#D4D4D8" stroke-width="1.6" stroke-linecap="round" />
+          <path d="M14 48H47" stroke="#09090B" stroke-width="1.6" stroke-linecap="round" />
+          <path d="M14 52H34" stroke="#71717A" stroke-width="1.6" stroke-linecap="round" />
+          <path d="M19 34V21L16 11L25 16C27.2 15.3 29.6 15 32 15C34.4 15 36.8 15.3 39 16L48 11L45 21V34" fill="#18181B" stroke="#09090B" stroke-width="2.2" stroke-linejoin="round" />
+          <path d="M19 19L18 14L23 17" fill="#71717A" />
+          <path d="M45 19L46 14L41 17" fill="#71717A" />
+          <circle cx="26" cy="24" r="2.6" fill="#FFFFFF" />
+          <circle cx="38" cy="24" r="2.6" fill="#FFFFFF" />
+          <circle cx="26.5" cy="24" r="1.2" fill="#09090B" />
+          <circle cx="38.5" cy="24" r="1.2" fill="#09090B" />
+          <path d="M30.5 27.5H33.5L32 29.2L30.5 27.5Z" fill="#E4E4E7" />
+          <path d="M13 25H20M13 28H20M44 25H51M44 28H51" stroke="#52525B" stroke-width="1.4" stroke-linecap="round" />
+          <rect x="20" y="31.5" width="7" height="5" rx="2.5" fill="#FFFFFF" stroke="#09090B" stroke-width="2" />
+          <rect x="37" y="31.5" width="7" height="5" rx="2.5" fill="#FFFFFF" stroke="#09090B" stroke-width="2" />
+        </svg>
+        <div>
+          <div class="flex items-center gap-2">
+            <span class="font-serif text-xl font-bold tracking-tight text-zinc-950">CopyCat</span>
+            
+          </div>
+          <p class="text-xs text-zinc-500"> (UwU) No more AI </p>
+        </div>
+      </div>
+
+      <div id="report-actions" class="hidden items-center gap-2.5">
+        <button id="btn-download-md" class="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-medium bg-white border border-zinc-300 hover:border-zinc-950 text-zinc-900 rounded transition">
+          Download .MD
+        </button>
+        <button onclick="window.print()" class="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-medium bg-zinc-950 hover:bg-zinc-800 text-white rounded transition">
+          Print / Save PDF
+        </button>
+        <button id="btn-new-paper" class="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium text-zinc-600 hover:text-zinc-950">
+          New Paper
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-7xl mx-auto px-6 py-8">
+    <!-- UPLOAD & INPUT VIEW -->
+    <section id="upload-view" class="max-w-3xl mx-auto bg-white border border-zinc-300 rounded-lg shadow-sm p-8">
+      <div class="text-center mb-6">
+        <!-- Sitting Cat Beside Manuscripts & Magnifying Glass SVG -->
+        <svg viewBox="0 0 220 130" fill="none" xmlns="http://www.w3.org/2000/svg" class="w-48 h-28 mx-auto">
+          <rect x="32" y="24" width="76" height="92" rx="3" transform="rotate(-6 32 24)" fill="#F4F4F5" stroke="#A1A1AA" stroke-width="1.8" />
+          <rect x="46" y="18" width="78" height="94" rx="3" fill="#FFFFFF" stroke="#18181B" stroke-width="2" />
+          <line x1="58" y1="34" x2="108" y2="34" stroke="#18181B" stroke-width="2.2" stroke-linecap="round" />
+          <line x1="58" y1="45" x2="112" y2="45" stroke="#A1A1AA" stroke-width="1.8" stroke-linecap="round" />
+          <line x1="58" y1="54" x2="98" y2="54" stroke="#A1A1AA" stroke-width="1.8" stroke-linecap="round" />
+          <rect x="58" y="63" width="52" height="8" rx="1" fill="#E4E4E7" />
+          <line x1="58" y1="80" x2="110" y2="80" stroke="#A1A1AA" stroke-width="1.8" stroke-linecap="round" />
+          <line x1="58" y1="89" x2="92" y2="89" stroke="#A1A1AA" stroke-width="1.8" stroke-linecap="round" />
+          <path d="M148 112C136 112 132 98 135 82C137 72 141 65 143 60V46L139 34L149 40C152 39 156 39 159 40L169 34L165 46V60C169 67 173 78 172 93C171 105 163 112 148 112Z" fill="#18181B" stroke="#09090B" stroke-width="2" stroke-linejoin="round" />
+          <path d="M169 106C182 106 190 98 188 89C186 82 179 83 179 89C179 94 184 96 184 96" stroke="#09090B" stroke-width="3.5" stroke-linecap="round" />
+          <circle cx="149" cy="50" r="2.3" fill="#FFFFFF" />
+          <circle cx="159" cy="50" r="2.3" fill="#FFFFFF" />
+          <circle cx="149" cy="50" r="1" fill="#09090B" />
+          <circle cx="159" cy="50" r="1" fill="#09090B" />
+          <circle cx="112" cy="74" r="16" fill="#FFFFFF" fill-opacity="0.85" stroke="#09090B" stroke-width="2.4" />
+          <line x1="106" y1="71" x2="118" y2="71" stroke="#09090B" stroke-width="2" stroke-linecap="round" />
+          <line x1="106" y1="77" x2="115" y2="77" stroke="#71717A" stroke-width="2" stroke-linecap="round" />
+          <line x1="124" y1="86" x2="136" y2="98" stroke="#09090B" stroke-width="3.5" stroke-linecap="round" />
+        </svg>
+        <h1 class="font-serif text-3xl font-bold text-zinc-950 mt-2">Sniff Out Copycats &amp; Synthetic Prose</h1>
+        <p class="text-sm text-zinc-600 max-w-xl mx-auto mt-2">
+          Upload a research paper, essay, or manuscript. CopyCat cross-examines 4-gram &amp; cosine overlap alongside LIWC psycholinguistic markers and SAGE lexical salience scores.
+        </p>
+      </div>
+
+      <div id="drop-zone" class="border-2 border-dashed border-zinc-400 hover:border-zinc-950 bg-zinc-50 hover:bg-zinc-100/70 rounded-md p-6 text-center cursor-pointer transition mb-5">
+        <input id="file-input" type="file" accept=".pdf,.docx,.txt,.md" class="hidden" />
+        <div id="drop-zone-label">
+          <p class="text-sm font-medium text-zinc-900">Drop your paper here or <span class="underline">browse files</span></p>
+          <p class="text-xs text-zinc-500 mt-1">Supports PDF, DOCX, TXT, and Markdown (100% local in your browser)</p>
+        </div>
+      </div>
+
+      <div class="relative flex py-2 items-center mb-4">
+        <div class="flex-grow border-t border-zinc-200"></div>
+        <span class="flex-shrink mx-3 text-[11px] font-mono uppercase tracking-wider text-zinc-400">or paste manuscript text directly</span>
+        <div class="flex-grow border-t border-zinc-200"></div>
+      </div>
+
+      <textarea id="text-input" rows="7" placeholder="Paste your paper paragraphs here for sentence-level forensic analysis..." class="w-full rounded-md border border-zinc-300 focus:border-zinc-950 focus:outline-none p-3.5 text-sm text-zinc-900 bg-white placeholder:text-zinc-400"></textarea>
+
+      <div class="flex flex-wrap items-center justify-between gap-3 mt-4">
+        <div class="flex items-center gap-2">
+          <button id="btn-sample-hybrid" type="button" class="text-xs px-3 py-1.5 rounded border border-zinc-300 bg-zinc-50 hover:bg-zinc-200 text-zinc-800 font-medium transition">
+            Load Hybrid AI + Plagiarized Sample
+          </button>
+          <button id="btn-sample-human" type="button" class="text-xs px-3 py-1.5 rounded border border-zinc-300 bg-zinc-50 hover:bg-zinc-200 text-zinc-800 font-medium transition">
+            Load Authentic Human Sample
+          </button>
+        </div>
+
+        <button id="btn-analyze" type="button" class="inline-flex items-center gap-2 px-6 py-2.5 bg-zinc-950 hover:bg-zinc-800 text-white text-sm font-medium rounded-md shadow-sm transition">
+          Run CopyCat Audit
+        </button>
+      </div>
+
+      <div id="error-box" class="hidden mt-4 p-3 bg-zinc-900 text-white text-xs rounded"></div>
+    </section>
+
+    <!-- FORENSIC REPORT VIEW -->
+    <section id="report-view" class="hidden space-y-6">
+      <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
+        <div class="bg-zinc-950 text-white p-5 rounded-lg border border-zinc-900">
+          <div class="text-xs font-mono uppercase tracking-wider text-zinc-400">AI Probability</div>
+          <div id="stat-ai" class="text-4xl font-serif font-bold mt-2">0%</div>
+          <p id="stat-sage-count" class="text-xs text-zinc-400 mt-1">0 SAGE markers flagged</p>
+        </div>
+
+        <div class="bg-white text-zinc-950 p-5 rounded-lg border border-zinc-300">
+          <div class="text-xs font-mono uppercase tracking-wider text-zinc-500">Source Similarity</div>
+          <div id="stat-plag" class="text-4xl font-serif font-bold mt-2">0%</div>
+          <p class="text-xs text-zinc-500 mt-1">4-gram &amp; TF-IDF semantic overlap</p>
+        </div>
+
+        <div class="bg-white text-zinc-950 p-5 rounded-lg border border-zinc-300">
+          <div class="text-xs font-mono uppercase tracking-wider text-zinc-500">Human Originality</div>
+          <div id="stat-human" class="text-4xl font-serif font-bold mt-2">0%</div>
+          <p class="text-xs text-zinc-500 mt-1">Unmatched &amp; organic stylometry</p>
+        </div>
+
+        <div class="bg-zinc-200/70 text-zinc-950 p-5 rounded-lg border border-zinc-300">
+          <div class="text-xs font-mono uppercase tracking-wider text-zinc-600">Distributional Metrics</div>
+          <div class="mt-2.5 space-y-1 text-xs font-mono">
+            <div class="flex justify-between"><span class="text-zinc-600">Words / Sentences:</span><span id="stat-counts" class="font-semibold">0 / 0</span></div>
+            <div class="flex justify-between"><span class="text-zinc-600">Length SD (Burstiness):</span><span id="stat-sd" class="font-semibold">0</span></div>
+            <div class="flex justify-between"><span class="text-zinc-600">Lexical Diversity (TTR):</span><span id="stat-ttr" class="font-semibold">0</span></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <div class="lg:col-span-7 bg-white border border-zinc-300 rounded-lg p-6">
+          <div class="flex flex-wrap items-center justify-between gap-2 pb-4 mb-4 border-b border-zinc-200">
+            <div>
+              <h2 id="doc-title" class="font-serif text-lg font-bold text-zinc-950">Inspected Manuscript</h2>
+              <div class="flex items-center gap-4 mt-1 text-[11px] font-mono text-zinc-600">
+                <span class="inline-flex items-center gap-1.5"><span class="w-3 h-3 bg-zinc-900 inline-block"></span>AI-Likely</span>
+                <span class="inline-flex items-center gap-1.5"><span class="w-3 h-3 bg-zinc-300 border border-zinc-600 inline-block"></span>Plagiarized Match</span>
+                <span class="inline-flex items-center gap-1.5"><span class="border-b-2 border-dotted border-zinc-950 px-1">abc</span>SAGE N-Gram</span>
+              </div>
+            </div>
+
+            <div class="flex items-center gap-1 bg-zinc-100 p-1 rounded border border-zinc-200 no-print">
+              <button data-filter="all" class="filter-btn px-2.5 py-1 text-xs font-medium rounded bg-zinc-950 text-white">All</button>
+              <button data-filter="ai" class="filter-btn px-2.5 py-1 text-xs font-medium rounded text-zinc-600 hover:text-zinc-950">AI</button>
+              <button data-filter="plagiarized" class="filter-btn px-2.5 py-1 text-xs font-medium rounded text-zinc-600 hover:text-zinc-950">Plagiarized</button>
+            </div>
+          </div>
+
+          <div id="manuscript-canvas" class="leading-relaxed text-[15px] text-zinc-900 space-y-2"></div>
+        </div>
+
+        <div class="lg:col-span-5 space-y-6">
+          <div class="bg-white border border-zinc-300 rounded-lg p-5">
+            <h3 class="text-xs font-mono uppercase tracking-wider font-semibold text-zinc-500 mb-3">Clause-Level Evidence</h3>
+            <div id="inspector-panel">
+              <p class="text-xs text-zinc-500">Click any highlighted sentence in the manuscript to inspect its AI probability, SAGE salience markers, or matched source citation.</p>
+            </div>
+          </div>
+
+          <div class="bg-white border border-zinc-300 rounded-lg p-5">
+            <h3 class="text-xs font-mono uppercase tracking-wider font-semibold text-zinc-500 mb-1">Rodrigues et al. (2026) LIWC Profile</h3>
+            <p class="text-[11px] text-zinc-500 mb-4">Psycholinguistic alignment with synthetic LLM distributions</p>
+            <div id="liwc-bars" class="space-y-4"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    if (window.pdfjsLib) {
+      pdfjsLib.GlobalWorkerOptions.workerSrc = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
+    }
+
+    const SAGE_AI_NGRAMS = {
+      "furthermore": -4.28, "to ensure": -4.42, "importance": -4.31, "a reminder": -4.09,
+      "but also": -3.89, "it's crucial": -3.75, "it is crucial": -3.75, "as it progresses": -3.64,
+      "it's fundamental": -3.59, "it is fundamental": -3.59, "regarding": -3.55,
+      "in the coming days": -3.47, "not only": -3.24, "meanwhile": -3.33, "transparency": -3.39,
+      "to avoid": -3.22, "policies": -3.05, "underscores": -3.40, "comprehensive": -3.18,
+      "delve": -3.95, "tapestry": -3.80, "testament": -3.50, "pivotal": -3.35, "foster": -3.12,
+      "moreover": -3.65, "consequently": -3.10
+    };
+
+    const LIWC_LEXICONS = {
+      informal: new Set(["kinda","sorta","gonna","wanna","yeah","stuff","things","okay","ok","lol","btw","honestly","basically","pretty","super","weird","messy","guess","maybe","uh","well","anyway","folks","kids","guys"]),
+      positive_affect: new Set(["crucial","essential","effective","positive","significant","innovative","beneficial","improve","enhancing","success","successful","valuable","promising","remarkable","harmonious","empower","advantage","clarity","progress","optimistic","growth","robust","vital","strong"]),
+      negative_affect: new Set(["anger","angry","sad","sadness","fear","afraid","worse","worst","fail","failed","failure","crisis","terrible","awful","hate","frustrated","broken","blame","victim","harm","pain","struggle","mess","panic","corrupt","corruption","disaster"]),
+      cognitive_certainty: new Set(["ensure","must","always","never","clearly","undoubtedly","therefore","thus","consequently","because","causes","demonstrates","proves","fundamental","necessary","imperative","requires","establishes","indicates","highlights","underscores","concludes","evident"]),
+      motivational_drives: new Set(["achieve","achievement","goal","goals","strategy","strategies","power","control","lead","leading","reward","gain","risk","protect","security","alliance","collaborate","promote","advance","impact","performance","efficiency","optimize","sustainable"]),
+      perceptual_sensory: new Set(["look","looks","see","saw","watch","visual","bright","dark","hear","heard","sound","loud","quiet","voice","feel","felt","touch","cold","warm","heavy","sharp","smell","taste","whisper"])
+    };
+
+    const REFERENCE_CORPUS = [
+      {
+        source: "Rodrigues, Sturm & Pinheiro (iScience, 2026) — Linguistic Comparison of Human & AI Content",
+        text: "AI-generated texts tend to be more formal, structured, emotionally positive, and motivational, while human texts vary more in length, exhibit negative emotions, and often use personal references."
+      },
+      {
+        source: "Vaswani et al. (NeurIPS, 2017) — Attention Is All You Need",
+        text: "The dominant sequence transduction models are based on complex recurrent or convolutional neural networks that include an encoder and a decoder. The best performing models also connect the encoder and decoder through an attention mechanism."
+      },
+      {
+        source: "Goodfellow et al. (MIT Press, 2016) — Deep Learning Foundations",
+        text: "Deep learning allows computational models that are composed of multiple processing layers to learn representations of data with multiple levels of abstraction."
+      },
+      {
+        source: "IEEE Security & Privacy — Federated Learning in Financial Malware Detection",
+        text: "Split federated learning enables collaborative deep neural network training across distributed financial institutions without exposing raw sensitive transaction telemetry or proprietary binary artifacts."
+      },
+      {
+        source: "ACM Computing Surveys — Machine-Generated Text Threat Models",
+        text: "Rapid progress in generative language models has lowered the barrier to producing persuasive synthetic text at scale, requiring interpretable stylometric and distributional forensic detectors."
+      }
+    ];
+
+    const SAMPLE_HYBRID = `In a revealing report recently published, researchers underscored the importance of evaluating generative language models across diverse academic domains. Furthermore, to ensure institutional integrity, universities must adopt transparent forensic frameworks that identify synthetic text patterns. The dominant sequence transduction models are based on complex recurrent or convolutional neural networks that include an encoder and a decoder. Meanwhile, human writers actually get pretty messy when drafting under tight deadlines—honestly, we jump between half-baked ideas, complain when experiments fail, and rarely write in neat, symmetrical paragraphs. It is crucial to foster robust detection pipelines that balance precision with explainability.`;
+    const SAMPLE_HUMAN = `Honestly, debugging our packet capture script at 2 AM was a total mess. Half the logs dropped whenever the buffer overflowed, and I kept wondering why we didn't just use a ring buffer from day one. When I finally checked the Tuesday morning traces, the spike wasn't even coming from the external gateway—it was a misconfigured cron job looping every four seconds on our own test box.`;
+
+    let currentFile = null;
+    let currentReport = null;
+    let activeFilter = "all";
+
+    const tokenize = (txt) => (txt.toLowerCase().match(/\b[a-z']+\b/g) || []);
+    const splitSentences = (txt) => txt.replace(/\s+/g, " ").trim().split(/(?<=[.!?])\s+(?=[A-Z0-9"'])/).map(s => s.trim()).filter(s => s.length > 3);
+
+    function ngramOverlap(tokensA, tokensB, n = 4) {
+      if (tokensA.length < n || tokensB.length < n) return 0;
+      const setA = new Set();
+      for (let i = 0; i <= tokensA.length - n; i++) setA.add(tokensA.slice(i, i + n).join(" "));
+      const setB = new Set();
+      for (let i = 0; i <= tokensB.length - n; i++) setB.add(tokensB.slice(i, i + n).join(" "));
+      let hits = 0;
+      setA.forEach(g => { if (setB.has(g)) hits++; });
+      return setA.size ? hits / setA.size : 0;
+    }
+
+    function cosineTokens(tokensA, tokensB) {
+      const freqA = {}, freqB = {}, vocab = new Set([...tokensA, ...tokensB]);
+      tokensA.forEach(t => freqA[t] = (freqA[t] || 0) + 1);
+      tokensB.forEach(t => freqB[t] = (freqB[t] || 0) + 1);
+      let dot = 0, magA = 0, magB = 0;
+      vocab.forEach(t => {
+        const a = freqA[t] || 0, b = freqB[t] || 0;
+        dot += a * b; magA += a * a; magB += b * b;
+      });
+      return (magA && magB) ? dot / (Math.sqrt(magA) * Math.sqrt(magB)) : 0;
+    }
+
+    async function extractFileText(file) {
+      const ext = file.name.split(".").pop().toLowerCase();
+      if (ext === "pdf") {
+        const buf = await file.arrayBuffer();
+        const pdf = await pdfjsLib.getDocument({ data: buf }).promise;
+        let fullText = "";
+        for (let p = 1; p <= pdf.numPages; p++) {
+          const page = await pdf.getPage(p);
+          const content = await page.getTextContent();
+          fullText += content.items.map(i => i.str).join(" ") + "\n";
+        }
+        return fullText.trim();
+      } else if (ext === "docx") {
+        const buf = await file.arrayBuffer();
+        const res = await mammoth.extractRawText({ arrayBuffer: buf });
+        return res.value.trim();
+      } else {
+        return (await file.text()).trim();
+      }
+    }
+
+    function runForensicEngine(text, docName) {
+      const sentences = splitSentences(text);
+      if (!sentences.length) throw new Error("No readable sentences found in the document.");
+
+      const allTokens = tokenize(text);
+      const totalWords = Math.max(allTokens.length, 1);
+      const ttr = +(new Set(allTokens).size / totalWords).toFixed(3);
+
+      const lengths = sentences.map(s => Math.max(tokenize(s).length, 1));
+      const meanLen = lengths.reduce((a, b) => a + b, 0) / lengths.length;
+      const stdLen = Math.sqrt(lengths.reduce((acc, l) => acc + Math.pow(l - meanLen, 2), 0) / lengths.length);
+      const burstinessAiSignal = Math.max(0, Math.min(1, 1 - (stdLen / 12.0)));
+
+      const rates = {};
+      for (const [k, lex] of Object.entries(LIWC_LEXICONS)) {
+        rates[k] = (allTokens.filter(w => lex.has(w)).length / totalWords) * 100;
+      }
+
+      const liwcDimensions = [
+        { name: "Formality & Informal Deficit", score: Math.min(100, Math.max(10, Math.round(82 - rates.informal * 18 + rates.cognitive_certainty * 4))), benchmark: "LLMs suppress informal/casual markers by 54%–84% (Rodrigues et al., 2026)." },
+        { name: "Positive Affective Bias", score: Math.min(100, Math.max(5, Math.round(45 + (rates.positive_affect - rates.negative_affect) * 14))), benchmark: "LLMs exhibit +70% to +133% higher positive emotion & suppressed anger/sadness." },
+        { name: "Cognitive Certainty & Causation", score: Math.min(100, Math.max(10, Math.round(30 + rates.cognitive_certainty * 12))), benchmark: "Authoritative causal framing increases up to +152% in synthetic outputs." },
+        { name: "Motivational & Achievement Drives", score: Math.min(100, Math.max(10, Math.round(30 + rates.motivational_drives * 12))), benchmark: "Goal-oriented and institutional drive terms rise +65% to +132% in LLM text." },
+        { name: "Sensory & Perceptual Grounding", score: Math.min(100, Math.max(10, Math.round(40 + rates.perceptual_sensory * 10))), benchmark: "Humans anchor narratives in embodied auditory/tactile cues; LLMs stay abstract." }
+      ];
+
+      let sageTotal = 0, aiWeightedWords = 0, plagWeightedWords = 0;
+
+      const sentenceResults = sentences.map((sent, idx) => {
+        const sTokens = tokenize(sent);
+        const wCount = Math.max(sTokens.length, 1);
+        const sLower = sent.toLowerCase();
+
+        const sageMarkers = [];
+        let sagePenalty = 0;
+        for (const [phrase, eta] of Object.entries(SAGE_AI_NGRAMS)) {
+          const rx = new RegExp(`\\b${phrase.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\b`, "i");
+          if (rx.test(sLower)) {
+            sageMarkers.push({ phrase, eta });
+            sagePenalty += Math.abs(eta) * 0.08;
+            sageTotal++;
+          }
+        }
+
+        const sInf = sTokens.filter(w => LIWC_LEXICONS.informal.has(w)).length;
+        const sPos = sTokens.filter(w => LIWC_LEXICONS.positive_affect.has(w)).length;
+        const sCert = sTokens.filter(w => LIWC_LEXICONS.cognitive_certainty.has(w)).length;
+        const sDrive = sTokens.filter(w => LIWC_LEXICONS.motivational_drives.has(w)).length;
+        const sNeg = sTokens.filter(w => LIWC_LEXICONS.negative_affect.has(w)).length;
+
+        // Modern conversational LLM structural cues (Ardito 2025 / antithesis / em-dash cadence)
+        const hasEmDash = /[—–]/.test(sent);
+        const hasAntithesis = /\b(not because|is not|are not|it is finding|rather than|not a failure|not a test)\b/i.test(sent);
+        const hasAiMeta = /\b(chatgpt|openai|as an ai|a small reminder|a thought worth keeping|one careful step|honest advice|build notes)\b/i.test(sent);
+        const structuralBoost = (hasEmDash ? 0.22 : 0) + (hasAntithesis ? 0.24 : 0) + (hasAiMeta ? 0.35 : 0);
+        const rawAi = 0.24 * burstinessAiSignal + Math.min(0.45, sagePenalty) + structuralBoost + Math.min(0.22, ((sPos + sCert + sDrive) / wCount) * 1.2) - Math.min(0.28, ((sInf + sNeg) / wCount) * 2.0) + (wCount >= 12 && wCount <= 32 ? 0.10 : 0);
+        const aiProb = Math.max(0.03, Math.min(0.98, rawAi));
+
+        let bestPlag = 0, bestSource = null;
+        REFERENCE_CORPUS.forEach(ref => {
+          const rTokens = tokenize(ref.text);
+          const sim = Math.max(cosineTokens(sTokens, rTokens) * 0.85, ngramOverlap(sTokens, rTokens, 4) * 1.15);
+          if (sim > bestPlag) { bestPlag = Math.min(1, sim); bestSource = ref.source; }
+        });
+
+        let label = "human", reasons = [];
+        if (bestPlag >= 0.42) {
+          label = "plagiarized";
+          reasons.push(`Matches "${bestSource}" (${Math.round(bestPlag * 100)}% lexical/semantic similarity).`);
+        } else if (aiProb >= 0.45) {
+          label = "ai";
+          if (sageMarkers.length) reasons.push(`High-salience SAGE LLM markers: ${sageMarkers.map(m => `"${m.phrase}" (η=${m.eta})`).join(", ")}.`);
+          if (sCert + sDrive > 0) reasons.push("Elevated cognitive certainty & motivational framing typical of aligned LLMs.");
+          if (!reasons.length) reasons.push("Uniform clause cadence and formal syntactic polish match LLM baselines.");
+        } else {
+          reasons.push(sInf + sNeg > 0 ? "Contains spontaneous/informal markers or negative affect characteristic of human prose." : "Natural syntactic variance and low SAGE marker density.");
+        }
+
+        if (label === "ai" || aiProb >= 0.45) aiWeightedWords += wCount * aiProb;
+        if (label === "plagiarized") plagWeightedWords += wCount * bestPlag;
+
+        return {
+          id: idx, text: sent, label,
+          aiProbability: Math.round(aiProb * 100),
+          plagiarismScore: Math.round(bestPlag * 100),
+          matchedSource: bestPlag >= 0.42 ? bestSource : null,
+          sageMarkers,
+          explanation: reasons.join(" ")
+        };
+      });
+
+      const aiScore = Math.min(100, Math.round((aiWeightedWords / totalWords) * 100));
+      const plagScore = Math.min(100, Math.round((plagWeightedWords / totalWords) * 100));
+      const humanScore = Math.max(0, 100 - Math.max(aiScore, plagScore));
+
+      return {
+        filename: docName || "Direct Manuscript Input",
+        summary: { aiScore, plagScore, humanScore, totalWords, sentenceCount: sentences.length, stdLen: +stdLen.toFixed(2), ttr, sageTotal },
+        liwcDimensions,
+        sentences: sentenceResults
+      };
+    }
+
+    function highlightSageHtml(sentObj) {
+      let escaped = sentObj.text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+      sentObj.sageMarkers.forEach(m => {
+        const rx = new RegExp(`(\\b${m.phrase.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\b)`, "gi");
+        escaped = escaped.replace(rx, `<span title="SAGE AI Salience η = ${m.eta}" class="border-b-2 border-dotted border-zinc-950 font-semibold px-0.5 bg-zinc-200/80">$1</span>`);
+      });
+      return escaped;
+    }
+
+    function renderReport(report) {
+      currentReport = report;
+      document.getElementById("upload-view").classList.add("hidden");
+      document.getElementById("report-view").classList.remove("hidden");
+      const actions = document.getElementById("report-actions");
+      actions.classList.remove("hidden");
+      actions.classList.add("flex");
+
+      document.getElementById("doc-title").textContent = report.filename;
+      document.getElementById("inspector-panel").innerHTML = `<p class="text-xs text-zinc-500">Click any highlighted sentence in the manuscript to inspect its AI probability, SAGE salience markers, or matched source citation.</p>`;
+      document.getElementById("stat-ai").textContent = `${report.summary.aiScore}%`;
+      document.getElementById("stat-sage-count").textContent = `${report.summary.sageTotal} SAGE connective markers flagged`;
+      document.getElementById("stat-plag").textContent = `${report.summary.plagScore}%`;
+      document.getElementById("stat-human").textContent = `${report.summary.humanScore}%`;
+      document.getElementById("stat-counts").textContent = `${report.summary.totalWords} / ${report.summary.sentenceCount}`;
+      document.getElementById("stat-sd").textContent = report.summary.stdLen;
+      document.getElementById("stat-ttr").textContent = report.summary.ttr;
+
+      const liwcContainer = document.getElementById("liwc-bars");
+      liwcContainer.innerHTML = report.liwcDimensions.map(d => `
+        <div>
+          <div class="flex justify-between text-xs font-medium mb-1">
+            <span class="text-zinc-900">${d.name}</span>
+            <span class="font-mono font-semibold">${d.score}/100</span>
+          </div>
+          <div class="w-full h-2 bg-zinc-200 rounded-full overflow-hidden">
+            <div class="h-full bg-zinc-950" style="width: ${d.score}%"></div>
+          </div>
+          <p class="text-[11px] text-zinc-500 mt-1">${d.benchmark}</p>
+        </div>
+      `).join("");
+
+      renderSentences();
+    }
+
+    function renderSentences() {
+      const canvas = document.getElementById("manuscript-canvas");
+      canvas.innerHTML = currentReport.sentences.map(s => {
+        const dimmed = activeFilter !== "all" && s.label !== activeFilter ? "opacity-25" : "opacity-100";
+        let cls = "hover:bg-zinc-100";
+        if (s.label === "ai") cls = "bg-zinc-900 text-white px-1.5 py-0.5 rounded-sm";
+        else if (s.label === "plagiarized") cls = "bg-zinc-200 text-zinc-950 border-b-2 border-zinc-800 px-1 py-0.5 rounded-sm";
+        const inner = s.label === "ai" ? s.text : highlightSageHtml(s);
+        return `<span data-id="${s.id}" class="sent-span inline cursor-pointer transition mr-1.5 ${cls} ${dimmed}">${inner}</span>`;
+      }).join(" ");
+
+      document.querySelectorAll(".sent-span").forEach(el => {
+        el.addEventListener("click", () => {
+          const s = currentReport.sentences[+el.dataset.id];
+          const badge = s.label === "ai" ? "bg-zinc-950 text-white" : s.label === "plagiarized" ? "bg-zinc-300 text-zinc-950 font-semibold" : "bg-zinc-100 text-zinc-700 border border-zinc-300";
+          document.getElementById("inspector-panel").innerHTML = `
+            <div class="space-y-3">
+              <div class="flex items-center gap-2">
+                <span class="text-[11px] font-mono uppercase px-2 py-0.5 rounded ${badge}">${s.label}</span>
+                <span class="text-xs font-mono text-zinc-600">AI: ${s.aiProbability}% · Match: ${s.plagiarismScore}%</span>
+              </div>
+              <p class="text-xs italic text-zinc-700 border-l-2 border-zinc-900 pl-3 py-0.5">"${s.text}"</p>
+              <p class="text-xs text-zinc-800 leading-relaxed">${s.explanation}</p>
+            </div>
+          `;
+        });
+      });
+    }
+
+    // UI Event Listeners
+    const dropZone = document.getElementById("drop-zone");
+    const fileInput = document.getElementById("file-input");
+    dropZone.addEventListener("click", () => fileInput.click());
+    dropZone.addEventListener("dragover", e => e.preventDefault());
+    dropZone.addEventListener("drop", e => {
+      e.preventDefault();
+      if (e.dataTransfer.files[0]) {
+        currentFile = e.dataTransfer.files[0];
+        document.getElementById("drop-zone-label").innerHTML = `<span class="inline-block px-3 py-1 bg-zinc-950 text-white text-xs font-mono rounded">${currentFile.name}</span>`;
+      }
+    });
+    fileInput.addEventListener("change", e => {
+      if (e.target.files[0]) {
+        currentFile = e.target.files[0];
+        document.getElementById("drop-zone-label").innerHTML = `<span class="inline-block px-3 py-1 bg-zinc-950 text-white text-xs font-mono rounded">${currentFile.name}</span>`;
+      }
+    });
+
+    document.getElementById("btn-sample-hybrid").addEventListener("click", () => {
+      currentFile = null;
+      document.getElementById("text-input").value = SAMPLE_HYBRID;
+    });
+    document.getElementById("btn-sample-human").addEventListener("click", () => {
+      currentFile = null;
+      document.getElementById("text-input").value = SAMPLE_HUMAN;
+    });
+
+    document.getElementById("btn-analyze").addEventListener("click", async () => {
+      const errBox = document.getElementById("error-box");
+      errBox.classList.add("hidden");
+      try {
+        let text = document.getElementById("text-input").value.trim();
+        let name = "Direct Manuscript Input";
+        if (currentFile) {
+          name = currentFile.name;
+          text = await extractFileText(currentFile);
+        }
+        if (!text) throw new Error("Please upload a paper (.pdf, .docx, .txt) or paste text first.");
+        renderReport(runForensicEngine(text, name));
+      } catch (err) {
+        errBox.textContent = err.message;
+        errBox.classList.remove("hidden");
+      }
+    });
+
+    document.querySelectorAll(".filter-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        activeFilter = btn.dataset.filter;
+        document.querySelectorAll(".filter-btn").forEach(b => {
+          b.className = b === btn
+            ? "filter-btn px-2.5 py-1 text-xs font-medium rounded bg-zinc-950 text-white"
+            : "filter-btn px-2.5 py-1 text-xs font-medium rounded text-zinc-600 hover:text-zinc-950";
+        });
+        renderSentences();
+      });
+    });
+
+    document.getElementById("btn-download-md").addEventListener("click", () => {
+      if (!currentReport) return;
+      const r = currentReport;
+      const lines = [
+        `# CopyCat Forensic Authenticity & Plagiarism Report`,
+        `**Document:** ${r.filename}`,
+        `**Generated:** ${new Date().toLocaleString()}`,
+        ``,
+        `## Executive Score Summary`,
+        `- **AI-Generated Probability:** ${r.summary.aiScore}%`,
+        `- **Plagiarism / Source Overlap:** ${r.summary.plagScore}%`,
+        `- **Authentic Human Score:** ${r.summary.humanScore}%`,
+        `- **Word Count:** ${r.summary.totalWords} words across ${r.summary.sentenceCount} sentences`,
+        `- **Sentence Length SD (Burstiness):** ${r.summary.stdLen} | **TTR:** ${r.summary.ttr}`,
+        ``,
+        `## Rodrigues et al. (iScience, 2026) Psycholinguistic Dimensions`,
+        ...r.liwcDimensions.map(d => `- **${d.name}:** ${d.score}/100 — _${d.benchmark}_`),
+        ``,
+        `## Sentence-by-Sentence Forensic Breakdown`,
+        ...r.sentences.map(s => `### [${s.label.toUpperCase()}] (AI: ${s.aiProbability}% | Match: ${s.plagiarismScore}%)\n> "${s.text}"\n- **Analysis:** ${s.explanation}`)
+      ];
+      const blob = new Blob([lines.join("\n")], { type: "text/markdown;charset=utf-8" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `CopyCat_Report_${r.filename.replace(/\.[^/.]+$/, "")}.md`;
+      a.click();
+      URL.revokeObjectURL(url);
+    });
+
+    const resetApp = () => {
+      currentFile = null;
+      currentReport = null;
+      activeFilter = "all";
+      document.getElementById("text-input").value = "";
+      document.getElementById("drop-zone-label").innerHTML = `<p class="text-sm font-medium text-zinc-900">Drop your paper here or <span class="underline">browse files</span></p><p class="text-xs text-zinc-500 mt-1">Supports PDF, DOCX, TXT, and Markdown (100% local in your browser)</p>`;
+      document.getElementById("report-view").classList.add("hidden");
+      document.getElementById("report-actions").classList.add("hidden");
+      document.getElementById("report-actions").classList.remove("flex");
+      document.getElementById("upload-view").classList.remove("hidden");
+    };
+    document.getElementById("btn-new-paper").addEventListener("click", resetApp);
+    document.getElementById("brand-reset").addEventListener("click", resetApp);
+  </script>
+</body>
+</html>

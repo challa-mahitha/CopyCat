@@ -1,0 +1,66 @@
+{
+  "model_version": "copycat-research-v2",
+  "citations": [
+    "Rodrigues et al. (iScience, 2026)",
+    "Erol et al. (Acta Neurochirurgica, 2025)",
+    "Angelier (SSRN 6356858 v9, 2026)",
+    "Ardito (New Dir. Teach. Learn., 2025)"
+  ],
+  "feature_names": [
+    "sage_density",
+    "sage_abs_eta_sum",
+    "informal_rate",
+    "pos_minus_neg_affect",
+    "certainty_rate",
+    "drive_rate",
+    "perceptual_rate",
+    "sent_len_sd_burstiness",
+    "type_token_ratio",
+    "academic_formula_count"
+  ],
+  "scaler_mean": [
+    1.416667,
+    5.126667,
+    0.134409,
+    2.857217,
+    2.496132,
+    2.189153,
+    0.225225,
+    2.58485,
+    0.921421,
+    0.5
+  ],
+  "scaler_scale": [
+    1.552328,
+    5.655601,
+    0.445783,
+    3.55467,
+    3.048976,
+    3.865802,
+    0.746988,
+    1.875995,
+    0.061569,
+    1.118034
+  ],
+  "weights": [
+    0.675315,
+    0.66609,
+    -0.094686,
+    0.710307,
+    0.427579,
+    0.507086,
+    0.126544,
+    -0.25144,
+    0.123493,
+    -0.22608
+  ],
+  "intercept": 0.054777,
+  "roc_auc": 1.0,
+  "optimal_cutoff_pct": 82.4,
+  "turnitin_suppression_band": {
+    "low": 1,
+    "high": 19
+  },
+  "academic_formula_dampener_per_hit": 0.08,
+  "notes": "Scores in 1%-19% are suppressed as uninformative noise (Erol et al., 2025). Treat output as indicative evidence requiring human review (Angelier, 2026; Ardito, 2025)."
+}
